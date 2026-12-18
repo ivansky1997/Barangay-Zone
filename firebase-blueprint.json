@@ -1,0 +1,234 @@
+{
+  "entities": {
+    "Incident": {
+      "title": "Incident",
+      "description": "Privacy-safe barangay sidewalk obstruction, illegal parking, or waste hotspot incident record synced in real time across web and mobile.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique document ID matching the Firestore document key."
+        },
+        "ticketCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 24,
+          "pattern": "^SP-[0-9]+$",
+          "description": "Human-readable ticket code (e.g., SP-2401)."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 180,
+          "description": "Short summary of the reported incident."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Illegal Parking", "Sidewalk Obstruction", "Waste Hotspot"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "In Progress", "Resolved", "Chronic"]
+        },
+        "zone": {
+          "type": "string",
+          "enum": ["Zone 1", "Zone 2", "Zone 3"]
+        },
+        "landmark": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 800
+        },
+        "lat": {
+          "type": "number",
+          "description": "Latitude around Poblacion Digos City."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Longitude around Poblacion Digos City."
+        },
+        "urgencyScore": {
+          "type": "number",
+          "description": "Urgency triage score between 1 and 100."
+        },
+        "aiConfidence": {
+          "type": "number",
+          "description": "AI classification confidence between 0 and 100."
+        },
+        "assignedUnit": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "confirmations": {
+          "type": "number",
+          "description": "Count of merged citizen/tanod confirmations."
+        },
+        "timeWindow": {
+          "type": "string",
+          "enum": ["Morning Rush", "Midday", "Afternoon Rush", "Night"]
+        },
+        "reportedAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 64
+        },
+        "resolvedAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 64
+        },
+        "responseMinutes": {
+          "type": "number"
+        },
+        "beforeImageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "beforeBlurRegions": {
+          "type": "array",
+          "description": "Bounded list of privacy blur rectangles (max 12)."
+        },
+        "privacyBlurDefault": {
+          "type": "boolean"
+        },
+        "reporterLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Non-PII anonymized reporter role label."
+        },
+        "isChronic": {
+          "type": "boolean"
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Indicates the record is privacy-safe for public map and portal reads."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the authenticated user who submitted the report."
+        },
+        "clientTxId": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "verification": {
+          "type": "object",
+          "description": "Optional AI Before/After verification metadata."
+        },
+        "feedback": {
+          "type": "object",
+          "description": "Aggregate citizen Cleared / Still There counters."
+        },
+        "timeline": {
+          "type": "array",
+          "description": "Bounded chronological audit trail (max 25 entries)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set strictly on creation (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated strictly on modification."
+        }
+      },
+      "required": [
+        "id",
+        "ticketCode",
+        "title",
+        "category",
+        "status",
+        "zone",
+        "landmark",
+        "description",
+        "lat",
+        "lng",
+        "urgencyScore",
+        "aiConfidence",
+        "assignedUnit",
+        "confirmations",
+        "timeWindow",
+        "reportedAt",
+        "beforeImageUrl",
+        "beforeBlurRegions",
+        "privacyBlurDefault",
+        "reporterLabel",
+        "isChronic",
+        "isPublic",
+        "ownerId",
+        "feedback",
+        "timeline",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted marker document granting barangay admin privileges.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "duty_officer"]
+        }
+      },
+      "required": ["uid", "role"]
+    },
+    "SeedMeta": {
+      "title": "SeedMeta",
+      "description": "Tracks one-time demo seed status for Poblacion Digos City records.",
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean"
+        },
+        "seededBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "seededAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["seeded", "seededBy", "seededAt"]
+    }
+  },
+  "firestore": {
+    "/incidents/{incidentId}": {
+      "schema": { "$ref": "Incident" },
+      "description": "Real-time privacy-safe incident records visible across the public portal, map, and barangay operations desk."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "AdminRecord" },
+      "description": "Read-only admin authorization markers; managed exclusively via Firebase Console."
+    },
+    "/meta/seed_status": {
+      "schema": { "$ref": "SeedMeta" },
+      "description": "Sentinel document recording one-time admin seed initialization."
+    }
+  }
+}

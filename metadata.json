@@ -1,0 +1,6 @@
+{
+  "name": "SmartPoblacion AI",
+  "description": "Cross-Platform Barangay Sidewalk Obstruction, Illegal Parking, and Waste Hotspot Reporting System with AI Image Classification, Privacy Blur, and Before/After Resolution Verification for Digos City.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

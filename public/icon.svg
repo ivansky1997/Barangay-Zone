@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="spGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4F46E5" />
+      <stop offset="100%" stop-color="#3730A3" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#spGrad)" />
+  <path
+    d="M256 96L128 148v104c0 89 54 159 128 184 74-25 128-95 128-184V148L256 96z"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="28"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M256 176c-34 0-62 27-62 61 0 46 62 111 62 111s62-65 62-111c0-34-28-61-62-61z"
+    fill="#FFFFFF"
+  />
+  <circle cx="256" cy="236" r="24" fill="#4F46E5" />
+  <circle cx="338" cy="176" r="26" fill="#10B981" stroke="#FFFFFF" stroke-width="10" />
+</svg>

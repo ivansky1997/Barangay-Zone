@@ -1,0 +1,229 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'ivansky1997@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner() {
+      return isVerifiedUser() && existing().ownerId == request.auth.uid;
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidImageUrl(url) {
+      return url is string
+        && url.size() >= 1
+        && url.size() <= 400
+        && url.matches('^(/|https://).*');
+    }
+
+    function isValidFeedback(fb) {
+      return fb is map
+        && fb.keys().hasAll(['clearedCount', 'stillThereCount'])
+        && fb.keys().hasOnly(['clearedCount', 'stillThereCount', 'lastFeedbackAt'])
+        && fb.clearedCount is int && fb.clearedCount >= 0 && fb.clearedCount <= 100000
+        && fb.stillThereCount is int && fb.stillThereCount >= 0 && fb.stillThereCount <= 100000
+        && isValidOptionalString(fb, 'lastFeedbackAt', 64);
+    }
+
+    function isValidVerification(data) {
+      return !('verification' in data) || (
+        data.verification is map
+        && data.verification.keys().hasAll(['outcome', 'confidence', 'summary', 'checkedAt', 'afterImageUrl'])
+        && data.verification.keys().hasOnly(['outcome', 'confidence', 'summary', 'checkedAt', 'afterImageUrl', 'afterBlurRegions'])
+        && data.verification.outcome in ['Resolved', 'Partial', 'Needs Re-check']
+        && data.verification.confidence is number
+        && data.verification.confidence >= 0 && data.verification.confidence <= 100
+        && data.verification.summary is string && data.verification.summary.size() <= 600
+        && data.verification.checkedAt is string && data.verification.checkedAt.size() <= 64
+        && isValidImageUrl(data.verification.afterImageUrl)
+        && (!('afterBlurRegions' in data.verification) || (
+          data.verification.afterBlurRegions is list
+          && data.verification.afterBlurRegions.size() <= 12
+        ))
+      );
+    }
+
+    function isValidIncident(data, incidentId) {
+      return data.keys().hasAll([
+          'id', 'ticketCode', 'title', 'category', 'status', 'zone',
+          'landmark', 'description', 'lat', 'lng', 'urgencyScore',
+          'aiConfidence', 'assignedUnit', 'confirmations', 'timeWindow',
+          'reportedAt', 'beforeImageUrl', 'beforeBlurRegions',
+          'privacyBlurDefault', 'reporterLabel', 'isChronic', 'isPublic',
+          'ownerId', 'feedback', 'timeline', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ticketCode', 'title', 'category', 'status', 'zone',
+          'landmark', 'description', 'lat', 'lng', 'urgencyScore',
+          'aiConfidence', 'assignedUnit', 'confirmations', 'timeWindow',
+          'reportedAt', 'resolvedAt', 'responseMinutes', 'beforeImageUrl',
+          'beforeBlurRegions', 'privacyBlurDefault', 'reporterLabel',
+          'isChronic', 'isPublic', 'ownerId', 'clientTxId', 'verification',
+          'feedback', 'timeline', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == incidentId && isValidId(data.id)
+        && data.ticketCode is string && data.ticketCode.size() >= 3 && data.ticketCode.size() <= 24 && data.ticketCode.matches('^SP-[0-9]+$')
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 180
+        && data.category in ['Illegal Parking', 'Sidewalk Obstruction', 'Waste Hotspot']
+        && data.status in ['Pending', 'In Progress', 'Resolved', 'Chronic']
+        && data.zone in ['Zone 1', 'Zone 2', 'Zone 3']
+        && data.landmark is string && data.landmark.size() >= 2 && data.landmark.size() <= 200
+        && data.description is string && data.description.size() <= 800
+        && data.lat is number && data.lat >= 6.5 && data.lat <= 7.0
+        && data.lng is number && data.lng >= 125.1 && data.lng <= 125.6
+        && data.urgencyScore is number && data.urgencyScore >= 1 && data.urgencyScore <= 100
+        && data.aiConfidence is number && data.aiConfidence >= 0 && data.aiConfidence <= 100
+        && data.assignedUnit is string && data.assignedUnit.size() >= 2 && data.assignedUnit.size() <= 120
+        && data.confirmations is int && data.confirmations >= 1 && data.confirmations <= 10000
+        && data.timeWindow in ['Morning Rush', 'Midday', 'Afternoon Rush', 'Night']
+        && data.reportedAt is string && data.reportedAt.size() <= 64
+        && isValidOptionalString(data, 'resolvedAt', 64)
+        && (!('responseMinutes' in data) || (data.responseMinutes is number && data.responseMinutes >= 0 && data.responseMinutes <= 100000))
+        && isValidImageUrl(data.beforeImageUrl)
+        && data.beforeBlurRegions is list && data.beforeBlurRegions.size() <= 12
+        && (data.beforeBlurRegions.size() == 0 || data.beforeBlurRegions[0] is map)
+        && data.privacyBlurDefault is bool
+        && data.reporterLabel is string && data.reporterLabel.size() >= 1 && data.reporterLabel.size() <= 80
+        && data.isChronic is bool
+        && data.isPublic is bool
+        && data.ownerId is string && isValidId(data.ownerId)
+        && isValidOptionalString(data, 'clientTxId', 100)
+        && isValidFeedback(data.feedback)
+        && isValidVerification(data)
+        && data.timeline is list && data.timeline.size() >= 1 && data.timeline.size() <= 25
+        && data.timeline[0] is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSeedMeta(data) {
+      return data.keys().hasAll(['seeded', 'seededBy', 'seededAt'])
+        && data.keys().hasOnly(['seeded', 'seededBy', 'seededAt'])
+        && data.seeded is bool
+        && data.seededBy is string && data.seededBy.size() >= 1 && data.seededBy.size() <= 128
+        && data.seededAt is timestamp;
+    }
+
+    // --- /incidents/{incidentId} ---
+    match /incidents/{incidentId} {
+      // Privacy-safe public transparency reads require isPublic == true
+      allow get: if isValidId(incidentId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+
+      // Authenticated verified users submit new privacy-safe incidents
+      allow create: if isVerifiedUser()
+        && isValidId(incidentId)
+        && isValidIncident(incoming(), incidentId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().isPublic == true
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Action-based update rules wrapped in full schema validation
+      allow update: if isVerifiedUser()
+        && isValidId(incidentId)
+        && isValidIncident(incoming(), incidentId)
+        && incoming().id == existing().id
+        && incoming().ticketCode == existing().ticketCode
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Admin full triage/dispatch/verify/reopen override
+          isAdmin()
+          // Action 2: Owner updates/dispatches/resolves own active ticket
+          || (
+            isOwner()
+            && existing().status != 'Resolved'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'isChronic', 'urgencyScore', 'resolvedAt',
+              'responseMinutes', 'verification', 'timeline', 'clientTxId', 'updatedAt'
+            ])
+          )
+          // Action 3: Verified user merges duplicate confirmation (cannot close ticket)
+          || (
+            existing().status != 'Resolved'
+            && incoming().status != 'Resolved'
+            && incoming().confirmations == existing().confirmations + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'confirmations', 'isChronic', 'status', 'urgencyScore',
+              'timeline', 'clientTxId', 'updatedAt'
+            ])
+          )
+          // Action 4: Verified citizen confirms Cleared feedback on resolved item
+          || (
+            existing().status == 'Resolved'
+            && incoming().feedback.clearedCount == existing().feedback.clearedCount + 1
+            && incoming().feedback.stillThereCount == existing().feedback.stillThereCount
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'feedback', 'updatedAt'
+            ])
+          )
+          // Action 5: Verified citizen taps "Still There" to reopen resolved item
+          || (
+            existing().status == 'Resolved'
+            && incoming().feedback.stillThereCount == existing().feedback.stillThereCount + 1
+            && incoming().feedback.clearedCount == existing().feedback.clearedCount
+            && incoming().status != 'Resolved'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'feedback', 'status', 'resolvedAt', 'urgencyScore',
+              'timeline', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(incidentId);
+    }
+
+    // --- /admins/{adminId} (Server/Console managed only) ---
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    // --- /meta/seed_status ---
+    match /meta/seed_status {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && isValidSeedMeta(incoming())
+        && incoming().seededBy == request.auth.uid
+        && incoming().seededAt == request.time;
+      allow delete: if false;
+    }
+  }
+}
